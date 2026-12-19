@@ -368,16 +368,16 @@ function reveal(t){const r=res;cur=r;st='reveal';rt=t;spin=8+r.T*2.5;
  const n=Math.round(Math.min(850,22+T*T*13)*Q([.12,.25,.5,.75,1]));
  for(let i=0;i<n;i++){const a=R()*PI2,v=(70+R()*520)*(1+T*.13);sp({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+R()*(.8+T*.22),s:1+R()*(2+T*.45),h:hc(),k:R()<.35?'s':'d',f:.93+R()*.04,g:R()<.3?240:0})}
  for(let i=0;i<Math.min(8,T);i++)RG.push({r:S0*r.sc*.6,v:(480+i*240)*(1+T*.08),l:1+i*.12,L:1+i*.12,h:T>=7?i*50:thue(T,t),w:2+T*1.3,d:i*.09});
- if(T>=1)FL.push({t0:t,d:.2+T*.09,h:T>=7?0:thue(T,t),l:T>=4?100:85,a:Math.min(.95,.08+T*.12)});
+ if(T>=1)FL.push({t0:t,d:T>=8?.35:.2+T*.09,h:T>=7?0:thue(T,t),l:T>=8?80:T>=4?100:85,a:T>=8?.3:Math.min(.8,.08+T*.12)});
  if(T===2)for(let i=0;i<60;i++){const a=R()*PI2,v=300+R()*700;sp({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1+R(),s:4+R()*6,h:195+R()*20,k:'tri',f:.95,g:300,rot:R()*6,vr:(R()-.5)*12,lt:75})}
  if(T===3)for(let i=0;i<5;i++)BL.push({pts:boltPts(cx+(R()-.5)*W*.7,-20,cx+(R()-.5)*S0*.3,cy,W*.3),h:275,w:3.5,l:.55,L:.55});
  if(T===4)for(let i=0;i<170;i++)sp({x:R()*W,y:-R()*H*.6,vx:(R()-.5)*30,vy:40+R()*90,l:4+R()*3,s:3+R()*4,h:42+R()*12,k:'fl',f:1,g:25,rot:R()*6,vr:(R()-.5)*8,lt:62});
  if(T===5){crA=1;for(let i=0;i<240;i++)sp({x:cx+(R()-.5)*S0,y:cy,vx:(R()-.5)*700,vy:-(200+R()*950),l:1.5+R()*1.5,s:1.5+R()*3,h:10+R()*35,k:'d',f:.985,g:900,lt:58})}
  if(T===6)FL.push({t0:t,d:.7,h:315,l:85,a:.6});
- if(T===7){FL.push({t0:t,d:1.4,h:50,l:100,a:.95});for(let i=0;i<80;i++)sp({x:R()*W,y:-R()*H*.4,vx:(R()-.5)*20,vy:30+R()*60,l:5+R()*3,s:2+R()*3,h:R()*360,k:'s',f:1,g:5,lt:85})}
+ if(T===7){FL.push({t0:t,d:1.2,h:50,l:92,a:.55});for(let i=0;i<80;i++)sp({x:R()*W,y:-R()*H*.4,vx:(R()-.5)*20,vy:30+R()*60,l:5+R()*3,s:2+R()*3,h:R()*360,k:'s',f:1,g:5,lt:85})}
  if(T>=8){GX=Array.from({length:320},()=>({r:.9+R()*R()*3.2,a:R()*PI2,h:T>=9?R()*360:190+R()*140,s:R()*1.8+.4}));for(let i=0;i<4;i++)RG.push({r:10,v:900+i*500,l:1.6,L:1.6,h:[190,280,330,40][i],w:20-i*3,d:.15+i*.12})}
- if(T>=9){FR=Array.from({length:18},()=>({r:1.3+R()*1.6,a:R()*PI2,w:(R()-.5)*2,s:6+R()*16,h:R()*360}));[0,.12,.3,.55].forEach(d=>FL.push({t0:t+d,d:.09,inv:1}))}
- if(T>=6)FL.push({t0:t+.2,d:.5,h:(thue(T,t)+180)%360,l:70,a:.45});
+ if(T>=9){FR=Array.from({length:18},()=>({r:1.3+R()*1.6,a:R()*PI2,w:(R()-.5)*2,s:6+R()*16,h:R()*360}));FL.push({t0:t+.05,d:.08,inv:1})}
+ if(T>=6)FL.push({t0:t+.2,d:.5,h:(thue(T,t)+180)%360,l:60,a:T>=8?.2:.4});
  shk=T<2?2:Math.min(46,T*4.6);sfx(T)}
 
 /* ---------- input ---------- */
@@ -511,7 +511,7 @@ function frame(ms){const t=ms/1000;if(GQ<=1&&t-lastT<1/31&&!gal){requestAnimatio
  x.setTransform(DPR,0,0,DPR,0,0);
  drawShards(dt);
  if((bl&&T>=8&&R()<p*.35)||(rv&&T>=9&&R()<dt*4))for(let i=0;i<5;i++){const y=R()*H,h=4+R()*40;x.drawImage(cv,0,y*DPR,cv.width,h*DPR,(R()-.5)*80,y,W,h)}
- if(bl&&T>=9&&R()<.05){x.globalCompositeOperation='difference';x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over'}
+ if(bl&&T>=9&&R()<.04){x.fillStyle='rgba(255,40,80,.12)';x.fillRect(0,0,W,H)}
  for(let i=FL.length-1;i>=0;i--){const f=FL[i],a=t-f.t0;if(a<0)continue;const q=1-a/f.d;if(q<=0){FL.splice(i,1);continue}
   if(f.inv){x.globalCompositeOperation='difference';x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over'}
   else{x.fillStyle=`hsla(${f.h},100%,${f.l}%,${f.a*q*q})`;x.fillRect(0,0,W,H)}}
