@@ -85,7 +85,7 @@ li em{font-style:normal;opacity:.55;font-size:13px}
 <div class="sh"><div><b id="co"></b><span id="lu"></span></div><button id="up" class="bt hi"></button></div>
 <div class="ug"><button id="sp" class="bt"></button><button id="au" class="bt"></button></div>
 <h2>설정</h2><div class="opt"><span>그래픽</span><div class="rw" id="gqr"></div></div><div class="opt"><span>속도</span><div class="rw" id="ssr"></div></div><div class="opt" style="margin-bottom:30px"><span>볼륨</span><input type="range" id="vol" min="0" max="100" step="1" aria-label="볼륨"><b id="vv"></b></div>
-<h2>전시장 <small id="sn"></small></h2><div class="rw" style="margin-bottom:12px"><button class="bt hi" data-a="view">내 전시장 둘러보기</button><button class="bt" id="sl"></button></div><ol id="sv"></ol>
+<h2>전시장 <small id="sn"></small></h2><div class="rw" style="margin-bottom:12px"><button class="bt hi" data-a="view">내 전시장 둘러보기</button><button class="bt" data-a="best">최고가로 채우기</button><button class="bt" id="sl"></button></div><ol id="sv"></ol>
 <div id="mp" hidden><h2 style="margin-top:34px">광장 <small id="mc"></small></h2><label class="nm">내 이름 <input id="nm" maxlength="16" autocomplete="off"></label><ol id="pl"></ol></div>
 <h2 style="margin-top:34px">가방 <span class="rw"><button class="bt" data-a="low">흔한 것 팔기</button><button class="bt" data-a="all">전부 팔기</button></span></h2><ol id="iv"></ol>
 <h2 style="margin-top:34px">도감 <small id="cc"></small></h2><div class="gr" id="cg"></div>
@@ -403,6 +403,11 @@ $('col').addEventListener('click',e=>{if(e.target.id==='col'){tog();return}const
  if(b.id==='au'){if(S.au||S.c<AUTO)return;S.c-=AUTO;S.au=true;ok();return}
  if(b.id==='sl'){const c=slCost(S.sl);if(S.sl>=SLMAX||S.c<c)return;S.c-=c;S.sl++;ok();return}
  if(b.dataset.a==='view'){openGal(S.nm+'의 전시장',S.sc);return}
+ if(b.dataset.a==='best'){const pool=S.sc.map(o=>({...o}));for(const k in S.inv){const o=S.inv[k];if(!o.g)continue;for(let i=0;i<Math.min(o.c,S.sl);i++)pool.push({n:k,N:o.N,g:o.g})}
+  pool.sort((a,b)=>b.N-a.N);const top=pool.slice(0,S.sl),before=S.sc.map(o=>o.n+o.N).join();
+  for(const o of S.sc){const q=S.inv[o.n]||(S.inv[o.n]={N:o.N,T:tierOf(o.N),c:0,g:o.g});q.c++}
+  for(const o of top){const q=S.inv[o.n];if(q&&--q.c<=0)delete S.inv[o.n]}
+  S.sc=top;if(before===top.map(o=>o.n+o.N).join())return;ok();syncSc();return}
  if(b.dataset.d!=null){const k=b.dataset.d,o=S.inv[k];if(!o||!o.g||S.sc.length>=S.sl)return;S.sc.push({n:k,N:o.N,g:o.g});if(--o.c<=0)delete S.inv[k];S.sc.sort((a,b)=>b.N-a.N);ok();syncSc();return}
  if(b.dataset.r!=null){const o=S.sc.splice(+b.dataset.r,1)[0];if(!o)return;const q=S.inv[o.n]||(S.inv[o.n]={N:o.N,T:tierOf(o.N),c:0,g:o.g});q.c++;ok();syncSc();return}
  if(b.dataset.v!=null){const p=roster.find(q=>q.id===b.dataset.v);if(p)openGal(p.name+'의 전시장',p.sc);return}
