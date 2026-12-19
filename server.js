@@ -1,0 +1,110 @@
+// 광물 RNG 온라인 서버 — 게임 페이지를 내려주고, 웹소켓으로 전시장과 희귀 뽑기 알림을 공유합니다.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000;
+const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+
+// 게임과 똑같은 표 (이름, 분모). 서버가 확률을 다시 계산해 조작을 막습니다.
+const M = [['석영',2],['방해석',3],['장석',4],['형석',7],['황철석',12],['자수정',25],['공작석',50],['청금석',100],['토파즈',250],['오팔',500],
+  ['에메랄드',1000],['루비',2500],['사파이어',5000],['다이아몬드',10000],['알렉산드라이트',30000],['타파이트',100000],['페인나이트',400000],['레드 베릴',1000000],['캬우투아이트',5000000]];
+const SZ = [['',1],['큰',4],['거대한',20],['초거대',150],['HUGE',2000]];
+const CO = [['',1],['장밋빛',10],['황금빛',35],['심연의',120],['무지개빛',600],['공허의',4000],['프리즘',25000]];
+const TR = [['',1],['반짝이는',6],['형광',40],['쌍정',250],['성운 깃든',2500]];
+
+function item(g) {
+  if (!Array.isArray(g) || g.length !== 4) return null;
+  const [a, b, c, d] = g;
+  if (![a, b, c, d].every(Number.isInteger)) return null;
+  if (a < 0 || a >= M.length || b < 0 || b >= SZ.length || c < 0 || c >= CO.length || d < 0 || d >= TR.length) return null;
+  const n = [b < 4 ? SZ[b][0] : '', CO[c][0], TR[d][0], M[a][0]].filter(Boolean).join(' ');
+  return { g: [a, b, c, d], N: M[a][1] * SZ[b][1] * CO[c][1] * TR[d][1], n: (b === 4 ? 'HUGE ' : '') + n };
+}
+const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) || '광부';
+const cleanSc = a => (Array.isArray(a) ? a : []).slice(0, 12).map(item).filter(Boolean);
+
+const server = http.createServer((req, res) => {
+  const url = (req.url || '/').split('?')[0];
+  if (url === '/' || url === '/index.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(html);
+  } else if (url === '/health') {
+    res.end('ok');
+  } else {
+    res.writeHead(404); res.end('not found');
+  }
+});
+
+const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
+const players = new Map(); // id -> { id, name, sc, best, on, ws, la, seen }
+
+let pending = null;
+function broadcastRoster() {
+  if (pending) return;
+  pending = setTimeout(() => {
+    pending = null;
+    const list = [...players.values()]
+      .sort((a, b) => (b.on - a.on) || (b.best - a.best))
+      .slice(0, 100)
+      .map(p => ({ id: p.id, name: p.name, on: p.on, sc: p.sc, best: p.best }));
+    sendAll({ t: 'roster', list });
+  }, 250);
+}
+function sendAll(o) {
+  const m = JSON.stringify(o);
+  for (const c of wss.clients) if (c.readyState === 1) c.send(m);
+}
+function prune() {
+  if (players.size <= 500) return;
+  const off = [...players.values()].filter(p => !p.on).sort((a, b) => a.seen - b.seen);
+  for (const p of off.slice(0, players.size - 500)) players.delete(p.id);
+}
+
+wss.on('connection', ws => {
+  let me = null;
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('message', raw => {
+    let d; try { d = JSON.parse(raw); } catch { return; }
+    if (!d || typeof d !== 'object') return;
+    if (d.t === 'hello') {
+      const id = String(d.id || '').slice(0, 40);
+      if (!id) return;
+      me = players.get(id) || { id, best: 0, sc: [], la: 0 };
+      if (me.ws && me.ws !== ws) try { me.ws.close(); } catch {}
+      me.name = cleanName(d.name);
+      me.sc = cleanSc(d.sc);
+      me.best = Math.max(me.best, Math.min(1e18, Math.max(0, Number(d.best) || 0)));
+      me.on = true; me.ws = ws; me.seen = Date.now();
+      players.set(id, me); prune(); broadcastRoster();
+      return;
+    }
+    if (!me) return;
+    me.seen = Date.now();
+    if (d.t === 'sc') { me.sc = cleanSc(d.sc); broadcastRoster(); }
+    else if (d.t === 'name') { me.name = cleanName(d.name); broadcastRoster(); }
+    else if (d.t === 'roll') {
+      const it = item(d.g);
+      if (!it || it.N < 100000) return;
+      if (it.N > me.best) { me.best = it.N; broadcastRoster(); }
+      if (Date.now() - me.la < 3000) return;
+      me.la = Date.now();
+      sendAll({ t: 'ann', name: me.name, n: it.n, N: it.N });
+    }
+  });
+  ws.on('close', () => {
+    if (me && me.ws === ws) { me.on = false; me.ws = null; me.seen = Date.now(); broadcastRoster(); }
+  });
+});
+
+// Render는 놀고 있는 연결을 끊으므로 주기적으로 핑을 보냅니다.
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false; ws.ping();
+  }
+}, 25000);
+
+server.listen(PORT, () => console.log('광물 RNG 서버 실행 중: ' + PORT));
