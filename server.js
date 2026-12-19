@@ -38,7 +38,17 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
-const players = new Map(); // id -> { id, name, sc, best, on, ws, la, seen }
+const players = new Map(); // id -> { id, name, sc, best, on, ws, la, seen, vb, vbn, rolls }
+const DATA = path.join(__dirname, 'ranking.json');
+try {
+  for (const p of JSON.parse(fs.readFileSync(DATA, 'utf8'))) players.set(p.id, { ...p, on: false, ws: null, la: 0, sc: cleanSc((p.sc || []).map(o => o.g)) });
+} catch {}
+let dirty = false;
+setInterval(() => {
+  if (!dirty) return; dirty = false;
+  const out = [...players.values()].map(p => ({ id: p.id, name: p.name, sc: p.sc, best: p.best, vb: p.vb || 0, vbn: p.vbn || '', rolls: p.rolls || 0, seen: p.seen }));
+  fs.writeFile(DATA, JSON.stringify(out), () => {});
+}, 15000);
 
 let pending = null;
 function broadcastRoster() {
@@ -46,12 +56,26 @@ function broadcastRoster() {
   pending = setTimeout(() => {
     pending = null;
     const list = [...players.values()]
-      .sort((a, b) => (b.on - a.on) || (b.best - a.best))
+      .sort((a, b) => (b.on - a.on) || ((b.vb || 0) - (a.vb || 0)))
       .slice(0, 100)
-      .map(p => ({ id: p.id, name: p.name, on: p.on, sc: p.sc, best: p.best }));
+      .map(p => ({ id: p.id, name: p.name, on: p.on, sc: p.sc, best: p.vb || 0 }));
     sendAll({ t: 'roster', list });
+    sendAll({ t: 'rank', ...ranking() });
+    dirty = true;
   }, 250);
 }
+// 랭킹: 최고 확률은 서버가 직접 계산한 뽑기·전시품만 인정합니다.
+function ranking() {
+  const all = [...players.values()];
+  const row = (p, v, extra) => ({ id: p.id, name: p.name, on: !!p.on, v, ...extra });
+  const scv = p => p.sc.reduce((a, o) => a + o.N, 0);
+  return {
+    best: all.filter(p => p.vb > 0).sort((a, b) => b.vb - a.vb).slice(0, 30).map(p => row(p, p.vb, { n: p.vbn })),
+    rolls: all.filter(p => p.rolls > 0).sort((a, b) => b.rolls - a.rolls).slice(0, 30).map(p => row(p, p.rolls)),
+    sc: all.filter(p => p.sc.length).sort((a, b) => scv(b) - scv(a)).slice(0, 30).map(p => row(p, scv(p), { k: p.sc.length }))
+  };
+}
+function bumpBest(p, it) { if (it && it.N > (p.vb || 0)) { p.vb = it.N; p.vbn = it.n; return true; } return false; }
 function sendAll(o) {
   const m = JSON.stringify(o);
   for (const c of wss.clients) if (c.readyState === 1) c.send(m);
@@ -78,16 +102,24 @@ wss.on('connection', ws => {
       me.sc = cleanSc(d.sc);
       me.best = Math.max(me.best, Math.min(1e18, Math.max(0, Number(d.best) || 0)));
       me.on = true; me.ws = ws; me.seen = Date.now();
+      for (const it of me.sc) bumpBest(me, it);
+      me.rolls = Math.max(me.rolls || 0, Math.min(Number(d.rolls) || 0, 1e9));
       players.set(id, me); prune(); broadcastRoster();
       return;
     }
     if (!me) return;
     me.seen = Date.now();
-    if (d.t === 'sc') { me.sc = cleanSc(d.sc); broadcastRoster(); }
+    if (d.t === 'sc') { me.sc = cleanSc(d.sc); for (const it of me.sc) bumpBest(me, it); broadcastRoster(); }
+    else if (d.t === 'stat') {
+      const r = Math.floor(Number(d.rolls) || 0), now = Date.now(), cap = (me.rolls || 0) + Math.ceil((now - (me.rt || me.seen || now)) / 1000 * 20) + 20;
+      me.rt = now; if (r > (me.rolls || 0)) { me.rolls = Math.min(r, cap); broadcastRoster(); }
+    }
     else if (d.t === 'name') { me.name = cleanName(d.name); broadcastRoster(); }
     else if (d.t === 'roll') {
       const it = item(d.g);
-      if (!it || it.N < 100000) return;
+      if (!it) return;
+      if (bumpBest(me, it)) broadcastRoster();
+      if (it.N < 100000) return;
       if (it.N > me.best) { me.best = it.N; broadcastRoster(); }
       if (Date.now() - me.la < 3000) return;
       me.la = Date.now();
