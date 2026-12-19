@@ -700,6 +700,8 @@ function geo3(T3,sh){const pos=[],fi=[],nn=[],cc=[];sh.f.forEach((f,i)=>{for(let
 function paint(T3,geo,m,t,front){const col=geo.attributes.color,{fi,nn,cc}=geo.userData,c=new T3.Color();for(let k=0;k<fi.length;k++){let[h,s,l]=faceHSL(m,nn[k],fi[k],t,cc[k]);if(m.cut&&front)l=cl(l*(m.dia?1:.82)+(hsh(fi[k])-.5)*22,5,95);c.setHSL(((h%360)+360)%360/360,s/100,cl(l,4,94)/100);for(let j=0;j<3;j++)col.setXYZ(k*3+j,c.r,c.g,c.b)}col.needsUpdate=true}
 function texStar(T3){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,255,255,.8)');r.addColorStop(.4,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
  g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.moveTo(32,0);g.lineTo(34,30);g.lineTo(64,32);g.lineTo(34,34);g.lineTo(32,64);g.lineTo(30,34);g.lineTo(0,32);g.lineTo(30,30);g.closePath();g.fill();return new T3.CanvasTexture(c)}
+const AURA_V='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const AURA_F='uniform float uT,uA,uR;uniform vec3 uC;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}void main(){vec2 p=vUv-.5;float r=length(p),an=atan(p.y,p.x);float f=fb(vec2(an*1.9+uT*.25,r*7.-uT*1.8))*fb(vec2(an*3.1-uT*.4,r*4.-uT*1.1)+3.7);float ring=smoothstep(.5,.2,r)*smoothstep(.05,.2,r);float a=ring*f*2.6*uA;vec3 c=uC;if(uR>.5)c=.55+.45*cos(6.2831*(vec3(0.,.33,.67)+an/6.2831+uT*.12));gl_FragColor=vec4(c*a,a);}';
 function build3(items){const T3=window.THREE,n=items.length,gw=$('gw'),small=Math.min(innerWidth,innerHeight)<600;
  const cvs=document.createElement('canvas');cvs.style.cssText='position:fixed;inset:0;width:100%;height:100%;touch-action:none';gw.prepend(cvs);
  const rd=new T3.WebGLRenderer({canvas:cvs,antialias:GQ>=2,powerPreference:'high-performance'});const PR=Math.min(Q([.6,.75,1,small?1.5:1.25,1.5]),devicePixelRatio||1);rd.setPixelRatio(PR);rd.setSize(innerWidth,innerHeight);
@@ -744,8 +746,10 @@ function build3(items){const T3=window.THREE,n=items.length,gw=$('gw'),small=Mat
   const gl=[];if(GQ>=3&&(m.cut||m.dia||T>=4))for(let k=0;k<(m.dia?5:3);k++){const sp2=new T3.Sprite(new T3.SpriteMaterial({map:st,color:0xffffff,blending:T3.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));const v=b.sh.v[(R()*b.sh.v.length)|0];sp2.position.set(v[0]*s,v[1]*s,v[2]*s);sp2.scale.setScalar(s*.9);hold.add(sp2);gl.push({sp:sp2,ph:R()*10,f:.6+R()*1.2})}
   let spk=null;if(GQ>=2&&(T>=3||b.ti===1)){const pg=new T3.BufferGeometry(),pv=[];for(let k=0;k<50;k++){const an=R()*PI2,rr=s*(1.1+R()*1.4);pv.push(Math.cos(an)*rr,(R()-.5)*s*2.4,Math.sin(an)*rr)}pg.setAttribute('position',new T3.Float32BufferAttribute(pv,3));
    spk=new T3.Points(pg,new T3.PointsMaterial({map:gt,color:T>=7?0xffffff:new T3.Color().setHSL(thue(T,0)/360,1,.7),size:.08,transparent:true,blending:T3.AdditiveBlending,depthWrite:false}));hold.add(spk)}
+  let aura=null;if(GQ>=1&&T>=4){aura=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.ShaderMaterial({vertexShader:AURA_V,fragmentShader:AURA_F,transparent:true,depthWrite:false,blending:T3.AdditiveBlending,
+   uniforms:{uT:{value:0},uA:{value:Math.min(1.5,.4+(T-4)*.13)},uR:{value:T>=7?1:0},uC:{value:new T3.Color().setHSL(glowH(m,0)/360,1,.6)}}}));aura.scale.setScalar(s*(4.6+Math.min(10,T-4)*.35));aura.position.y=hold.position.y;grp.add(aura)}
   let rune=null;if(T>=6){rune=new T3.Mesh(new T3.PlaneGeometry(2.6,2.6),new T3.MeshBasicMaterial({map:texRune(T3,T===6?315:T===7?50:T===8?220:0),transparent:true,blending:T3.AdditiveBlending,depthWrite:false}));rune.rotation.x=-Math.PI/2;rune.position.y=.012;grp.add(rune)}
-  P.push({i,hold,y0:hold.position.y,geoF,geoB,m,anim,gs,spk,rune,gl,pos:new T3.Vector3(px,hold.position.y,pz),dir:n<=1?new T3.Vector3(0,0,1):new T3.Vector3(px,0,pz).normalize()})});
+  P.push({i,hold,y0:hold.position.y,geoF,geoB,m,anim,gs,spk,rune,gl,aura,pos:new T3.Vector3(px,hold.position.y,pz),dir:n<=1?new T3.Vector3(0,0,1):new T3.Vector3(px,0,pz).normalize()})});
  let comp=null;
  if((GQ>=4||(GQ===3&&!small))&&T3.EffectComposer&&T3.UnrealBloomPass&&T3.RenderPass){try{comp=new T3.EffectComposer(rd);comp.setPixelRatio(1);comp.addPass(new T3.RenderPass(sc,cam));comp.addPass(new T3.UnrealBloomPass(new T3.Vector2(innerWidth/2,innerHeight/2),.7,.45,.8));if(T3.GammaCorrectionShader&&T3.ShaderPass)comp.addPass(new T3.ShaderPass(T3.GammaCorrectionShader))}catch(e){comp=null}}
  let focus=null,anim=0;const rc=new T3.Raycaster(),mv=new T3.Vector2();let down=null;
@@ -761,7 +765,8 @@ function build3(items){const T3=window.THREE,n=items.length,gw=$('gw'),small=Mat
   for(const o of P){o.hold.rotation.y+=dt*.5;o.hold.position.y=o.y0+Math.sin(t*1.2+o.i)*.04;
    if(o.anim&&doPaint){paint(T3,o.geoF,o.m,t,1);if(o.geoB)paint(T3,o.geoB,o.m,t,0);if(o.m.rain||o.m.prism||o.m.alex)o.gs.material.color.setHSL(glowH(o.m,t)/360,.9,.6)}
    for(const g of o.gl)g.sp.material.opacity=Math.pow(Math.max(0,Math.sin(t*g.f*2.2+g.ph)),14);
-   if(o.spk)o.spk.rotation.y-=dt*.5;if(o.rune)o.rune.rotation.z+=dt*.35}
+   if(o.spk)o.spk.rotation.y-=dt*.5;if(o.rune)o.rune.rotation.z+=dt*.35;
+   if(o.aura){o.aura.quaternion.copy(cam.quaternion);o.aura.position.y=o.hold.position.y;const u=o.aura.material.uniforms;u.uT.value=t+o.i*3;if(o.m.rain||o.m.prism||o.m.alex)u.uC.value.setHSL(glowH(o.m,t)/360,1,.6)}}
   if(sc.userData.cg)sc.userData.cg.rotation.set(t*.4,t*.6,0);
   if(focus&&anim>0){anim-=dt;const k=1-Math.pow(.02,dt);ctl.target.lerp(focus.t,k);cam.position.lerp(focus.p,k);if(anim<=0&&focus.home){focus=null;ctl.autoRotate=true}}
   ctl.update();comp?comp.render():rd.render(sc,cam)};
