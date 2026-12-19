@@ -350,12 +350,12 @@ let st='idle',cur=null,res=null,tb=0,bd=1,rt=-99,ns=0,silK='prism',silN=2,spin=0
 const PS=[],RG=[],FL=[];
 const DU=Array.from({length:80},()=>({x:R(),y:R(),s:R()*1.5+.3,v:R()*.012+.003,p:R()*PI2}));
 const sp=o=>{o.L=o.l;if(PS.length<Q([300,600,900,1200]))PS.push(o)};
-const minGap=T=>(T<3?.2:.45+T*.15)/spd(),holdGap=T=>(T<2?.4:.7+T*.3)/spd();
+const minGap=T=>(T<3?.2:.45+T*.15)/(T>=6?1:spd()),holdGap=T=>(T<2?.4:.7+T*.3)/(T>=6?1:spd());
 const BD=[.45,.6,.95,1.6,2.2,2.8,3.6,4.4,5.2,6.4];
 const rate=r=>r>=10?fmt(r):r>=.1?r.toFixed(2):r.toFixed(3);
 function hud(){const ia=incAll();$('n').textContent=[S.r?'#'+fmt(S.r):'',S.lv?'×'+lk().toFixed(2):'',spd()>1.001?'⏩'+spd().toFixed(2):'',S.c>=1||ia?'◆ '+fmt(Math.floor(S.c))+(ia?'  +'+rate(ia)+'/s':''):''].filter(Boolean).join('  ·  ');const b=$('ab');b.hidden=!S.au;b.classList.toggle('on',auto)}
 function act(){if(colOpen||gal)return;au();if(st==='build')return;if(st==='reveal'&&now-rt<minGap(cur.T))return;
- res=gen();st='build';tb=now;const T=res.T;bd=BD[Math.min(T,9)]/(T>=6?Math.min(spd(),1.6):T>=3?Math.min(spd(),3):spd());ns=0;
+ res=gen();st='build';tb=now;const T=res.T;bd=BD[Math.min(T,9)]/(T>=6?1:T>=3?Math.min(spd(),3):spd());ns=0;
  if(T>=3)riser(bd,T);if(T===5)mkCracks(W/2,H*.53);if(T===7)choir(bd+1)}
 function reveal(t){const r=res;cur=r;st='reveal';rt=t;spin=8+r.T*2.5;
  S.r++;S.f[r.mi]=(S.f[r.mi]||0)+1;S.b.push({n:(r.huge?'HUGE ':'')+r.nm,N:r.N,T:r.T});S.b.sort((a,b)=>b.N-a.N);S.b=S.b.slice(0,12);
@@ -444,7 +444,7 @@ function buildFx(T,p,e,t,dt,cx,cy,S0){
  if(T===6)circle(cx,cy,S0*2.9,t*(.4+p*2.5),.95*e,315,1,e);
  if(T>=3&&T<8)glow(cx,cy,S0*(.4+2.6*e)*Math.min(1.6,T/4),T===7?50:thue(T,t),.2+.55*e);
  if(T>=8)blackhole(cx,cy,S0*(.2+.95*e),t,Math.min(1,e*1.5));
- if(T<8){if(t>=ns){silK=SK[R()*SK.length|0];silN=M[R()*M.length|0][1]*(R()<.25?SZ[1+(R()*4|0)][1]:1)*(R()<.2?CO[1+(R()*3|0)][1]:1);ns=t+(.05+(T>=4?.3:.05)*p*p)/spd();tn(480+p*900,.035,'square',.022)}
+ if(T<8){if(t>=ns){silK=SK[R()*SK.length|0];silN=M[R()*M.length|0][1]*(R()<.25?SZ[1+(R()*4|0)][1]:1)*(R()<.2?CO[1+(R()*3|0)][1]:1);ns=t+(.05+(T>=4?.3:.05)*p*p)/(T>=6?1:spd());tn(480+p*900,.035,'square',.022)}
   const hint=T>=4&&p>.55;drawSh(x,SH[silK],{h:hint?thue(T,t):0,s:hint?60:0,l:hint?18+p*25:26,a:1,edge:hint?.6:.22},cx,cy,S0*(.92+.08*Math.sin(t*28)),t*9,.4,t);
   ptx('1 / '+fmt(silN),cx,Math.max(48,cy-S0*1.4-24),cl(Math.min(W,H)*.075,26,58),0,t,.32)}
  else{ptx('1 / '+fmt(Math.floor(R()*Math.pow(10,1+p*(T>=9?11:8)))),cx,Math.max(48,cy-S0*1.6-24),cl(Math.min(W,H)*.075,26,58),T>=9?5:0,t,.45);if(T>=9&&R()<dt*10)tn(100+R()*2500,.04,'square',.03)}}
