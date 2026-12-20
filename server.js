@@ -15,7 +15,15 @@ const CO = [['',1],['장밋빛',10],['황금빛',35],['심연의',120],['무지�
 const TR = [['',1],['반짝이는',6],['형광',40],['쌍정',250],['성운 깃든',2500]];
 const AU = [['',1],['빛나는',50],['저주받은',2000],['천상의',100000],['태초의',10000000]];
 
+const UK = ['prism','prism8','tab','cube','rhomb','octa','brill','step','cab','beryl','oval'], UF = ['','rain','opal','metal','prism'];
+function uitem(g) {
+  const h = Number(g.h), s = Number(g.s), l = Number(g.l);
+  if (!(h >= 0 && h <= 360 && s >= 0 && s <= 100 && l >= 0 && l <= 100) || !UK.includes(g.k) || !UF.includes(g.f || '')) return null;
+  const n = cleanName(g.n).slice(0, 12);
+  return { g: { u: 1, id: Math.floor(Number(g.id)) || 0, n, h: Math.round(h), s: Math.round(s), l: Math.round(l), k: g.k, f: g.f || '' }, N: 1000, n: '★ ' + n, u: 1 };
+}
 function item(g) {
+  if (g && typeof g === 'object' && !Array.isArray(g) && g.u) return uitem(g);
   if (!Array.isArray(g) || (g.length !== 4 && g.length !== 5)) return null;
   const [a, b, c, d, e = 0] = g;
   if (![a, b, c, d, e].every(Number.isInteger)) return null;
@@ -120,7 +128,7 @@ wss.on('connection', ws => {
       const it = item(d.g);
       if (!it) return;
       if (bumpBest(me, it)) broadcastRoster();
-      if (it.N < 100000) return;
+      if (it.N < 100000 && !it.u) return;
       if (it.N > me.best) { me.best = it.N; broadcastRoster(); }
       if (Date.now() - me.la < 3000) return;
       me.la = Date.now();
